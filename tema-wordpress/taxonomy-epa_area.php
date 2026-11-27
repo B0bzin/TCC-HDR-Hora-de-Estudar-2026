@@ -4,24 +4,30 @@
  * daquela área juntos, em seções separadas.
  * @package Hora de Estudar
  */
+// Impede acesso direto ao arquivo fora do WordPress.
 if ( ! defined( 'ABSPATH' ) ) exit;
+// Carrega o cabecalho. Este template e usado nas paginas de cada area (taxonomia epa_area).
 get_header();
 
+// get_queried_object() devolve o termo (a area) que o visitante abriu; usamos term_id e name dele mais abaixo.
 $termo = get_queried_object();
 
 // Vídeos da área
+// Duas consultas WP_Query separadas porque queremos listar videos E artigos daquela area em secoes diferentes.
+// tax_query filtra os posts pela taxonomia epa_area, pegando so os que pertencem a esta area (term_id do $termo).
 $videos = new WP_Query( array(
     'post_type'      => 'epa_video',
-    'posts_per_page' => -1,
+    'posts_per_page' => -1, // traz todos os videos da area
     'tax_query'      => array( array( 'taxonomy' => 'epa_area', 'field' => 'term_id', 'terms' => $termo->term_id ) ),
 ) );
 // Artigos da área
 $artigos = new WP_Query( array(
     'post_type'      => 'epa_artigo',
-    'posts_per_page' => -1,
+    'posts_per_page' => -1, // traz todos os artigos da area
     'tax_query'      => array( array( 'taxonomy' => 'epa_area', 'field' => 'term_id', 'terms' => $termo->term_id ) ),
 ) );
 
+// Pares de cores de fundo para os placeholders de video sem capa (revezados com indice % 3).
 $fundos = array(
     array( 'bg' => '#E3F2FD', 'cor' => '#1A77D2' ),
     array( 'bg' => '#E8F5E9', 'cor' => '#2E7D32' ),
@@ -34,10 +40,11 @@ $fundos = array(
     <div class="container py-5">
         <div class="col-md-9">
             <div class="detail-box">
+                <!-- Nome da area, escapado com esc_html por vir do banco de dados. -->
                 <h1><?php echo esc_html( $termo->name ); ?></h1>
-                <?php if ( $termo->description ) : ?>
+                <?php if ( $termo->description ) : // se a area tem descricao cadastrada, mostra ela ?>
                     <p><?php echo esc_html( $termo->description ); ?></p>
-                <?php else : ?>
+                <?php else : // senao, mostra um texto padrao com o nome da area ?>
                     <p>Vídeos e artigos selecionados sobre <?php echo esc_html( $termo->name ); ?>.</p>
                 <?php endif; ?>
             </div>
@@ -53,13 +60,16 @@ $fundos = array(
             <p>Conteúdos em vídeo sobre <?php echo esc_html( $termo->name ); ?>.</p>
         </div>
 
-        <?php if ( $videos->have_posts() ) : ?>
+        <?php
+        // Usa $videos->have_posts() porque estamos na consulta propria dos videos (nao na principal).
+        if ( $videos->have_posts() ) : ?>
             <div class="row g-4">
                 <?php $i = 0; while ( $videos->have_posts() ) : $videos->the_post();
-                    $f = $fundos[ $i % 3 ]; ?>
+                    $f = $fundos[ $i % 3 ]; // revezamento de cores do placeholder ?>
                     <div class="col-lg-4 col-md-6">
                         <div class="video-card h-100">
-                            <?php $cover = epa_video_thumb_url( get_the_ID() ); ?>
+                            <?php // epa_video_thumb_url(): URL da capa do video, ou vazio se nao tiver.
+                            $cover = epa_video_thumb_url( get_the_ID() ); ?>
                             <a href="<?php the_permalink(); ?>" class="d-block epa-video-thumb<?php echo $cover ? ' tem-capa' : ''; ?>"<?php echo $cover ? '' : ' style="background:' . esc_attr( $f['bg'] ) . ';"'; ?>>
                                 <?php if ( $cover ) : ?>
                                     <img src="<?php echo esc_url( $cover ); ?>" alt="Capa do vídeo <?php the_title_attribute(); ?>" loading="lazy">
@@ -73,9 +83,12 @@ $fundos = array(
                             </div>
                         </div>
                     </div>
-                <?php $i++; endwhile; wp_reset_postdata(); ?>
+                <?php
+                $i++; endwhile;
+                // wp_reset_postdata() e obrigatorio apos um WP_Query proprio, para nao atrapalhar a consulta dos artigos abaixo.
+                wp_reset_postdata(); ?>
             </div>
-        <?php else : ?>
+        <?php else : // area sem videos ?>
             <p class="text-center">Ainda não há vídeos nesta área.</p>
         <?php endif; ?>
     </div>
@@ -91,15 +104,17 @@ $fundos = array(
 
         <div class="row g-4">
             <div class="col-lg-8 mx-auto">
-                <?php if ( $artigos->have_posts() ) : ?>
+                <?php
+                // Segunda consulta propria: os artigos desta area.
+                if ( $artigos->have_posts() ) : ?>
                     <?php while ( $artigos->have_posts() ) : $artigos->the_post(); ?>
                         <div class="article-card">
                             <h4 style="color:#0D4E93;margin-top:8px;"><a href="<?php the_permalink(); ?>" style="color:#0D4E93;text-decoration:none;"><?php the_title(); ?></a></h4>
                             <p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 38 ) ); ?></p>
                             <a href="<?php the_permalink(); ?>" class="btn btnDefault px-4 py-2">Ler artigo <i class="fa fa-arrow-right ms-2"></i></a>
                         </div>
-                    <?php endwhile; wp_reset_postdata(); ?>
-                <?php else : ?>
+                    <?php endwhile; wp_reset_postdata(); // restaura a consulta principal depois de listar os artigos ?>
+                <?php else : // area sem artigos ?>
                     <p class="text-center">Ainda não há artigos nesta área.</p>
                 <?php endif; ?>
             </div>
@@ -107,9 +122,10 @@ $fundos = array(
     </div>
 </div>
 
+<!-- Atalhos para ver a listagem completa de videos e de artigos (fora do filtro de area). -->
 <div class="container pb-5 text-center">
     <a class="btn btnDefault py-2 px-4 me-2" href="<?php echo esc_url( get_post_type_archive_link( 'epa_video' ) ); ?>">Todos os vídeos</a>
     <a class="btn btnDefault py-2 px-4" href="<?php echo esc_url( get_post_type_archive_link( 'epa_artigo' ) ); ?>">Todos os artigos</a>
 </div>
 
-<?php get_footer(); ?>
+<?php get_footer(); // carrega o rodape do tema (footer.php) ?>

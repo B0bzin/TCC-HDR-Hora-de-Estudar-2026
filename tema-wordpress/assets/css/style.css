@@ -1,6 +1,15 @@
+/*
+ * Hora de Estudar - style.css
+ * Estilos de base do tema (estrutura, botoes, navbar, header, cards, footer).
+ * Herdado do template original e adaptado para o projeto. As cores finais da
+ * identidade EPA ficam no arquivo epa-cores.css, carregado depois deste.
+ * Observacao: o CSS so aceita comentarios no formato /* ... *(barra).
+ */
 @import url("https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&display=swap");
 
 /********** Template CSS **********/
+/* Variaveis de cor reutilizaveis: definidas uma vez e usadas com var(--nome)
+   em todo o arquivo. Mudar aqui muda a cor em todos os lugares de uma vez. */
 :root {
     --primary: #FFF8E1;
     --light: #1976D2;
@@ -10,12 +19,15 @@
     --terciaryHover: #43A047;
 }
 
+/* Cor padrao do texto do site e o cursor personalizado (seta de pinguim). */
 body {
     color: var(--dark);
     cursor: url("../img/penguin-arrow-v2.png") 3 1, auto;
 }
 
 /* Mãozinha (pinguim) nos elementos clicáveis */
+/* Troca o cursor por uma "maozinha" de pinguim em tudo que pode ser clicado,
+   reforcando a identidade visual infantil do site. */
 a, button, .btn, [role="button"], label[for], summary,
 input[type="submit"], input[type="button"],
 .epa-voto, .epa-notif-btn, .epa-acess-toggle, .back-to-top, .carousel-indicators button {
@@ -23,11 +35,14 @@ input[type="submit"], input[type="button"],
 }
 
 /* Campos de texto: seta do pinguim (mantém a usabilidade de digitação) */
+/* Nos campos de digitar usamos a seta (e nao a maozinha), para o usuario ainda
+   perceber que ali se digita texto; o ", text" no final e o cursor de reserva. */
 input[type="text"], input[type="email"], input[type="password"],
 input[type="search"], input[type="number"], input[type="url"], textarea {
   cursor: url("../img/penguin-arrow-v2.png") 3 1, text;
 }
 
+/* Cores de fundo auxiliares: secao secundaria e rodape. */
 .background_secondary {
     background-color: var(--secondary);
 }
@@ -37,6 +52,8 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
     color: var(--light);
 }
 
+/* Botao "voltar ao topo": fixo no canto inferior direito da tela.
+   Comeca escondido (display:none) e o JavaScript o mostra ao rolar a pagina. */
 .back-to-top {
     position: fixed;
     display: none;
@@ -45,6 +62,7 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
     z-index: 99;
 }
 
+/* Logos no cabecalho e no rodape. */
 .img_logo {
     width: 32px;
     margin: 10px;
@@ -59,6 +77,7 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
     margin: auto;
 }
 
+/* Cartoes de categoria da home (cantos bem arredondados). */
 .card_categoria {
     border-radius: 2rem;
     background-color: #ffffff;
@@ -79,6 +98,8 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
     border-radius: 1.5rem;
 }
 
+/* Botao de destaque dentro do banner/slider (link com formato de pilula).
+   A "transition" deixa a mudanca de cor no hover suave, em 0,3s. */
 .slider_section .detail-box a {
   display: inline-block;
   padding: 10px 45px;
@@ -117,6 +138,8 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
 
 
 /*** Spinner ***/
+/* Tela de carregamento. Comeca invisivel; recebe a classe "show" (via JS/HTML)
+   enquanto a pagina carrega e some suavemente depois. */
 #spinner {
     opacity: 0;
     visibility: hidden;
@@ -132,6 +155,7 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
 
 
 /*** Button ***/
+/* Aparencia geral dos botoes e suas variacoes (primario, quadrados, link). */
 
 .btn {
     font-weight: 500;
@@ -179,6 +203,7 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
     height: 48px;
 }
 
+/* Botoes redondos (mesmo quando vazios): centraliza o icone no meio com flex. */
 .btn-square,
 .btn-sm-square,
 .btn-lg-square {
@@ -213,6 +238,8 @@ input[type="search"], input[type="number"], input[type="url"], textarea {
 }
 
 /*** Heading ***/
+/* Titulos grandes usam a fonte decorativa "Dancing Script"; os menores (h5/h6)
+   so ficam em negrito. (Mais a frente, o epa-cores.css troca por Arial.) */
 h1,
 h2,
 h3,
@@ -243,6 +270,8 @@ h6,
 
 
 /*** Navbar ***/
+/* Barra de navegacao do topo: cores, espacamento dos links e o efeito de
+   mostrar/ocultar o menu suspenso (dropdown). */
 
 .menu {
     background-color: var(--primary);
@@ -297,6 +326,8 @@ h6,
     transform: rotate(-180deg);
 }
 
+/* @media = regra responsiva: aplica estes estilos so em telas de certo tamanho.
+   Aqui, ate 991.98px (celular/tablet), os itens do menu ficam empilhados. */
 @media (max-width: 991.98px) {
     .navbar .navbar-nav .nav-link  {
         margin-right: 0;
@@ -309,6 +340,7 @@ h6,
     }
 }
 
+/* Em telas grandes (992px ou mais), o submenu aparece ao passar o mouse. */
 @media (min-width: 992px) {
     .navbar .nav-item .dropdown-menu {
         display: block;
@@ -330,6 +362,8 @@ h6,
 
 
 /*** Header ***/
+/* Cabecalho/carrossel do topo. Os ::before e ::after criam as faixas
+   decorativas (bordas de gelo) coladas no alto e embaixo da imagem. */
 .header-carousel::before,
 .header-carousel::after,
 .page-header::before,
@@ -423,6 +457,8 @@ h6,
 
 
 /*** Facility ***/
+/* Blocos de "recursos/facilidades" com icone redondo. O overlay escuro
+   (::before) clareia ao passar o mouse, destacando o item. */
 .facility-item .facility-icon {
     position: relative;
     margin: 0 auto;
@@ -509,6 +545,7 @@ h6,
 
 
 /*** About ***/
+/* Secao "Sobre": efeito suave na imagem ao passar o mouse. */
 .about-img img {
     transition: .5s;
 }
@@ -519,6 +556,7 @@ h6,
 
 
 /*** Classes ***/
+/* Cards de aulas/categorias: ao passar o mouse, sobem um pouco (efeito de "pulo"). */
 .classes-item {
     transition: .5s;
 }
@@ -529,6 +567,7 @@ h6,
 
 
 /*** Team ***/
+/* Secao de equipe: o texto fica num circulo com borda que muda de cor no hover. */
 .team-item .team-text {
     position: absolute;
     width: 250px;
@@ -552,6 +591,8 @@ h6,
 
 
 /*** Testimonial ***/
+/* Carrossel de depoimentos: espacamento interno e as setas de navegacao
+   (owl-prev / owl-next) redondas nas laterais. */
 .testimonial-carousel {
     padding-left: 1.5rem;
     padding-right: 1.5rem;
@@ -602,6 +643,8 @@ h6,
 
 
 /*** Footer ***/
+/* Rodape: botoes de redes sociais (redondos), lista de links com setinha
+   antes de cada item e a faixa de direitos autorais (copyright). */
 .footer .btn.btn-social {
     margin-right: 5px;
     width: 45px;

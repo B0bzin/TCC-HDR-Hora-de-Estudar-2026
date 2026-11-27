@@ -4,7 +4,11 @@
  * Página "Sobre o Projeto Hora de Estudar".
  * @package Hora de Estudar
  */
+// O bloco "Template Name" acima registra este arquivo como um modelo de pagina selecionavel no painel
+// (ao editar uma pagina, em "Atributos da pagina" aparece "Hora de Estudar - Sobre").
+// Impede acesso direto ao arquivo fora do WordPress.
 if ( ! defined( 'ABSPATH' ) ) exit;
+// Carrega o cabecalho do tema (header.php).
 get_header();
 ?>
 
@@ -28,6 +32,7 @@ get_header();
         <div class="text-center mx-auto mb-5 wow fadeInUp" style="max-width:860px;">
             <h2 class="mb-3 h1">O que é o Hora de Estudar?</h2>
             <p>O <strong>Hora de Estudar (HDE)</strong> é um trabalho de conclusão de curso feito pelo aluno Eduardo do Instituto Federal do Paraná, Campus Pinhais, criado para apoiar pais, mães e responsáveis no processo de educação dos filhos. Entendemos que a família é a primeira e mais importante escola de qualquer criança, e queremos ajudar você a cumprir esse papel com mais segurança, conhecimento e afeto.</p>
+            <!-- Botao com link para a pagina de registro, obtido por epa_url_pagina() e limpo com esc_url(). -->
             <a class="btn btnDefault py-3 px-5 mt-3" href="<?php echo esc_url( epa_url_pagina( 'registrar' ) ); ?>">Participar gratuitamente</a>
         </div>
     </div>
@@ -93,12 +98,17 @@ get_header();
 </div>
 
 <!-- Conteúdo editável opcional adicionado pelo painel para testes -->
-<?php while ( have_posts() ) : the_post(); if ( trim( get_the_content() ) ) : ?>
+<?php
+// "Loop" do WordPress: have_posts() verifica se ha post para esta pagina e the_post() prepara os dados dele.
+// Usamos while porque o Loop pode ter varios itens; aqui, numa pagina, roda so uma vez.
+// trim( get_the_content() ) remove espacos em branco: so mostramos o bloco abaixo se a pagina tiver texto escrito no editor.
+while ( have_posts() ) : the_post(); if ( trim( get_the_content() ) ) : ?>
 <div class="container-xxl pb-5">
     <div class="container">
+        <!-- the_content() imprime o texto digitado no editor da pagina (ja formatado pelo WordPress). -->
         <div class="col-lg-8 mx-auto epa-conteudo"><?php the_content(); ?></div>
     </div>
 </div>
-<?php endif; endwhile; ?>
+<?php endif; endwhile; // fecha o if do conteudo e o loop ?>
 
-<?php get_footer(); ?>
+<?php get_footer(); // carrega o rodape do tema (footer.php) ?>

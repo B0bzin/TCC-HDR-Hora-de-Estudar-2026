@@ -3,7 +3,17 @@
    Paleta: Azul + Verde + Amarelo (Ed-Tech)
    ============================================= */
 
+/*
+   Este arquivo da a identidade visual final do site (cores EPA) e e carregado
+   DEPOIS do style.css. Por isso muitas regras usam !important: elas precisam
+   "ganhar" das cores que vieram do template original, garantindo o visual EPA.
+   Esta tambem a parte de ACESSIBILIDADE (widget de fonte, foco visivel, contraste)
+   e os estilos das funcionalidades novas (votos, comentarios, conta, calendario).
+*/
+
 /* --- Variáveis de cor --- */
+/* Paleta central do projeto. Definida uma vez aqui e reutilizada com var(--nome)
+   no arquivo inteiro: trocar uma cor aqui reflete em todo o site. */
 :root {
   --epa-azul:        #1A77D2;
   --epa-azul-escuro: #0D4E93;
@@ -63,6 +73,8 @@
 }
 
 /* --- Botões --- */
+/* Cores dos botoes nas tres variacoes do projeto (azul = acao principal,
+   verde = sucesso, amarelo = aviso) e um leve efeito de subir no hover. */
 .btn-primary, .btnDefault {
   background-color: var(--epa-azul) !important;
   border-color: var(--epa-azul) !important;
@@ -102,6 +114,8 @@ a.btn-primary, button.btn-primary,
 body { background-color: var(--epa-fundo); }
 
 /* --- Seção de destaque (Hero/Slider) --- */
+/* Faixa principal do topo da home: fundo azul, titulo branco e o botao de
+   chamada (btn1) em amarelo. E a primeira coisa que o visitante ve. */
 .slider_section { background-color: var(--epa-azul); padding: 60px 0 80px; }
 .slider_section .detail-box h1 {
   color: var(--epa-branco);
@@ -129,6 +143,8 @@ body { background-color: var(--epa-fundo); }
 }
 
 /* --- Cards de categoria --- */
+/* Caixas das categorias na home: fundo branco, borda azul no topo e a imagem
+   redonda com moldura amarela. Os links mudam de azul para verde no hover. */
 .card_categoria {
   background-color: var(--epa-branco);
   border-radius: 12px;
@@ -156,6 +172,8 @@ body { background-color: var(--epa-fundo); }
 .bg-success      { background-color: var(--epa-verde) !important; }
 
 /* --- Formulários --- */
+/* Campos de formulario: borda azul clara que, ao receber foco (:focus), fica
+   azul forte com um halo. O foco visivel ajuda a acessibilidade pelo teclado. */
 .formDefault {
   border: 2px solid #B3C9E8 !important;
   border-radius: 8px !important;
@@ -173,6 +191,7 @@ body { background-color: var(--epa-fundo); }
 .bg-light { background-color: #EEF4FB !important; }
 
 /* --- Footer --- */
+/* Rodape em azul escuro com textos claros; titulos e links destacados em amarelo. */
 .background_footer {
   background-color: var(--epa-footer-bg) !important;
   color: rgba(255,255,255,0.85) !important;
@@ -239,6 +258,8 @@ h1, h2, h3 { color: var(--epa-azul-escuro); }
 p { color: var(--epa-cinza-text); line-height: 1.75; }
 
 /* --- Artigos / cards de artigo --- */
+/* Cartoes de artigo: barra verde na lateral esquerda e sombra que cresce no hover.
+   A "etiqueta" (article-tag) e um selo amarelo com o nome da categoria. */
 .article-card {
   background: var(--epa-branco);
   border-radius: 12px;
@@ -261,6 +282,7 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
 }
 
 /* --- Vídeos --- */
+/* Cartoes de video: faixa amarela no topo e sombra que aumenta ao passar o mouse. */
 .video-card {
   background: var(--epa-branco);
   border-radius: 12px;
@@ -328,6 +350,9 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
    =================================================================== */
 
 /* --- Fonte Arial em todo o site (protegendo os ícones) --- */
+/* Troca a fonte do site por Arial (mais legivel), mas os :not(...) EXCLUEM os
+   elementos de icone (Font Awesome/Bootstrap Icons). Sem isso, forcar a fonte
+   quebraria os icones, que dependem da propria fonte para desenhar os simbolos. */
 .epa-site,
 .epa-site :not(i):not(.fa):not(.fas):not(.far):not(.fab):not(.fal):not(.bi):not([class*="fa-"]):not([class*="bi-"]) {
   font-family: Arial, Helvetica, sans-serif !important;
@@ -335,6 +360,9 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
 .mainTitle { font-family: Arial, Helvetica, sans-serif !important; }
 
 /* --- Widget de acessibilidade (aumentar/diminuir fonte) --- */
+/* Caixa fixa no canto inferior esquerdo: o botao redondo e o painel com os
+   controles de tamanho de fonte. O JavaScript (acessibilidade.js) controla
+   a abertura do painel e a troca do tamanho. */
 .epa-acessibilidade {
   position: fixed;
   left: 20px;
@@ -372,6 +400,8 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
   min-width: 168px;
   display: none;
 }
+/* A classe "aberto" (adicionada pelo JS) mostra o painel com uma animacao suave.
+   @keyframes define essa animacao: o painel surge subindo e aumentando a opacidade. */
 .epa-acess-painel.aberto { display: block; animation: epaFade .18s ease; }
 @keyframes epaFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -417,6 +447,9 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
    =================================================================== */
 
 /* Link "pular para o conteúdo" (2.4.1) — só aparece ao focar */
+/* POR QUE: permite a quem navega pelo teclado pular o menu e ir direto ao
+   conteudo. Fica escondido fora da tela (left:-9999px) e so aparece ao receber
+   foco (:focus), quando volta para left:0. */
 .epa-skip-link {
   position: absolute;
   left: -9999px;
@@ -432,6 +465,8 @@ p { color: var(--epa-cinza-text); line-height: 1.75; }
 .epa-skip-link:focus { left: 0; }
 
 /* Foco visível em todos os elementos interativos (2.4.7) */
+/* Desenha um contorno amarelo quando o elemento recebe foco pelo teclado
+   (:focus-visible), para o usuario sempre saber onde esta na pagina. */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -499,6 +534,8 @@ select:focus-visible,
 }
 
 /* Respeita "reduzir movimento" do sistema (2.3.3) */
+/* Se a pessoa configurou o sistema para reduzir animacoes (por enjoo/sensibilidade),
+   praticamente desligamos transicoes e animacoes do site. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -511,6 +548,8 @@ select:focus-visible,
 }
 
 /* --- Embed de vídeo responsivo 16:9 (o bootstrap.css local não tem .ratio) --- */
+/* Truque classico para video responsivo: o padding-top de 56.25% reserva a
+   altura na proporcao 16:9 (9/16 = 0,5625), e o iframe e esticado para preencher. */
 .epa-video-embed {
   position: relative;
   width: 100%;
@@ -529,6 +568,9 @@ select:focus-visible,
    =================================================================== */
 
 /* --- Curtir / Não curtir --- */
+/* Caixa dos botoes de voto. A classe "escolhido" pinta o botao votado (verde no
+   like, vermelho no dislike) e "votado" esmaece o outro botao. Essas classes sao
+   adicionadas pelo JavaScript (interacoes.js) apos o voto. */
 .epa-votos {
   background: var(--epa-branco);
   border: 1px solid #E3EAF3;
@@ -567,6 +609,8 @@ select:focus-visible,
 .epa-votos-obrigado { color: var(--epa-verde); font-weight: 700; font-size: .9rem; }
 
 /* --- Comentários --- */
+/* Area de comentarios dos videos: a lista, cada comentario (comment-body) e as
+   respostas aninhadas (children), que ficam recuadas para a direita (margin-left). */
 .epa-comentarios {
   background: var(--epa-branco);
   border-radius: 12px;
@@ -628,6 +672,8 @@ select:focus-visible,
    =================================================================== */
 
 /* --- Botão "Entrar com o Google" (demonstrativo) --- */
+/* Botao que imita o visual do login do Google (apenas demonstrativo no TCC).
+   O ".epa-ou" cria o separador "ou" com uma linha atravessada pelo texto. */
 .epa-google-btn {
   width: 100%;
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -649,6 +695,8 @@ select:focus-visible,
 }
 
 /* --- Sininho de notificações --- */
+/* Icone de sino na navbar com o "badge" vermelho (numero de avisos) e o painel
+   suspenso. O painel comeca escondido e e aberto pelo JavaScript (conta.js). */
 .epa-notif { position: relative; }
 .epa-notif-btn {
   position: relative; background: none; border: none; cursor: pointer;
@@ -685,6 +733,9 @@ select:focus-visible,
 input[type=file].formDefault { padding: 8px 10px; }
 
 /* --- Calendário --- */
+/* Grade mensal do calendario pessoal. Classes dos dias: "hoje" (destaque amarelo),
+   "tem-evento" (fundo azulado) e "vazio" (celulas fora do mes). A "epa-marca" e a
+   bolinha que indica que ha evento naquele dia. */
 .epa-cal { background:#fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(26,119,210,0.08); padding: 18px 20px; border-top: 4px solid var(--epa-azul); }
 .epa-cal-topo { display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; }
 .epa-cal-mes { color: var(--epa-azul-escuro); font-size: 1.15rem; }
@@ -707,6 +758,8 @@ input[type=file].formDefault { padding: 8px 10px; }
 .epa-hoje-leg { display:inline-block; width:12px; height:12px; border-radius:50%; background: var(--epa-amarelo); }
 
 /* Lista de eventos */
+/* Cada evento aparece como um cartao: a esquerda o quadradinho com o dia/mes e,
+   ao lado, o titulo, a hora e os botoes (adicionar ao Google Agenda / excluir). */
 .epa-evento-item { display:flex; gap:16px; background:#fff; border-radius:12px; padding:14px 16px; margin-bottom:12px; box-shadow:0 2px 8px rgba(26,119,210,0.07); border-left: 5px solid var(--epa-verde); }
 .epa-evento-data { flex:0 0 56px; text-align:center; background: var(--epa-fundo); border-radius:10px; padding:8px 0; height:fit-content; }
 .epa-evento-dia { display:block; font-size:1.5rem; font-weight:800; color: var(--epa-azul); line-height:1; }
@@ -731,6 +784,8 @@ input[type=file].formDefault { padding: 8px 10px; }
 /* ===================================================================
    CAPA DOS VÍDEOS (thumbnail do YouTube + botão de play)
    =================================================================== */
+/* Miniatura do video com o botao de "play" sobreposto no centro (epa-play-overlay).
+   O overlay fica posicionado no meio e cresce um pouco quando o mouse passa no card. */
 .epa-video-thumb.tem-capa { position: relative; background: #0D1B2A; padding: 0; overflow: hidden; }
 .epa-play-overlay {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -758,6 +813,8 @@ input[type=file].formDefault { padding: 8px 10px; }
    REDESIGN - Prioridade 1 (banner, espacos, legibilidade)
    =================================================================== */
 /* Banner mais baixo, sem grande area vazia */
+/* Ajuste de redesign: reduz a altura do banner e limita o tamanho da imagem do
+   heroi. Como vem depois, estes valores substituem os definidos la em cima. */
 .slider_section { padding: 32px 0 38px; }
 .epa-hero-img {
   max-height: 280px; width: auto; max-width: 100%;
@@ -776,6 +833,9 @@ input[type=file].formDefault { padding: 8px 10px; }
 /* ===================================================================
    NAVBAR DIREITA v2 - reto, sem quebra de linha, com espacamento
    =================================================================== */
+/* Lado direito da navbar (busca + area de conta) alinhado em uma unica linha,
+   sem quebrar (flex-wrap: nowrap). Mais abaixo, em telas estreitas, isso vira
+   coluna empilhada. */
 .epa-navbar-right {
   display: flex;
   align-items: center;

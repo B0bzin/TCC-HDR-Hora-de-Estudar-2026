@@ -14,10 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Cria as tabelas caso não existam (executado na ativação do tema).
  */
 function epa_sync_criar_tabelas() {
-	global $wpdb;
-	$cc  = $wpdb->get_charset_collate();
-	$pfx = $wpdb->prefix;
+	global $wpdb; // objeto do WordPress para falar com o banco de dados
+	$cc  = $wpdb->get_charset_collate(); // charset/collation do WP, para a tabela usar a mesma codificacao
+	$pfx = $wpdb->prefix; // prefixo das tabelas (ex.: wp_), para nao colidir com outras instalacoes
 
+	// CREATE TABLE IF NOT EXISTS so cria se ainda nao existir, entao e seguro rodar de novo.
 	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$pfx}videos (
 		id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
 		titulo VARCHAR(255) NOT NULL,
@@ -48,6 +49,7 @@ function epa_sync_criar_tabelas() {
 		data_cadastro DATETIME DEFAULT NULL
 	) $cc" );
 }
+// after_switch_theme dispara quando o tema e ativado: e o momento certo para criar as tabelas.
 add_action( 'after_switch_theme', 'epa_sync_criar_tabelas' );
 
 /**
@@ -55,16 +57,20 @@ add_action( 'after_switch_theme', 'epa_sync_criar_tabelas' );
  * depois que os metadados, como o link do YouTube, já foram salvos).
  */
 function epa_sync_video( $post_id ) {
+	// Ignora salvamentos automaticos e revisoes: nao sao a versao "real" do post.
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) return;
 	$p = get_post( $post_id );
-	if ( ! $p || 'epa_video' !== $p->post_type ) return;
+	if ( ! $p || 'epa_video' !== $p->post_type ) return; // so trata posts do tipo epa_video
 	global $wpdb;
 
+	// Se o video nao esta publicado (rascunho, lixeira, etc.), remove da tabela e sai.
 	if ( 'publish' !== $p->post_status ) {
 		$wpdb->delete( $wpdb->prefix . 'videos', array( 'id' => $post_id ) );
 		return;
 	}
+	// Pega os nomes das areas (taxonomia epa_area) ligadas ao video.
 	$areas = wp_get_post_terms( $post_id, 'epa_area', array( 'fields' => 'names' ) );
+	// replace insere se o id nao existir ou atualiza se ja existir (insert-ou-update numa so chamada).
 	$wpdb->replace( $wpdb->prefix . 'videos', array(
 		'id'              => $post_id,
 		'titulo'          => $p->post_title,
@@ -76,17 +82,21 @@ function epa_sync_video( $post_id ) {
 		'data_publicacao' => $p->post_date,
 	) );
 }
+// save_post_epa_video roda ao salvar um video; prioridade 20 garante rodar DEPOIS
+// que os metadados (como o link do YouTube) ja foram gravados.
 add_action( 'save_post_epa_video', 'epa_sync_video', 20 );
 
 /**
  * Grava/atualiza um artigo na tabela epa_artigos.
  */
 function epa_sync_artigo( $post_id ) {
+	// Mesma logica do video, mas para o tipo epa_artigo.
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) return;
 	$p = get_post( $post_id );
 	if ( ! $p || 'epa_artigo' !== $p->post_type ) return;
 	global $wpdb;
 
+	// Artigo nao publicado sai da tabela.
 	if ( 'publish' !== $p->post_status ) {
 		$wpdb->delete( $wpdb->prefix . 'artigos', array( 'id' => $post_id ) );
 		return;
@@ -97,7 +107,7 @@ function epa_sync_artigo( $post_id ) {
 		'titulo'          => $p->post_title,
 		'area'            => $areas ? implode( ', ', $areas ) : null,
 		'resumo'          => $p->post_excerpt,
-		'conteudo'        => wp_strip_all_tags( $p->post_content ),
+		'conteudo'        => wp_strip_all_tags( $p->post_content ), // remove o HTML, guarda so o texto puro
 		'data_publicacao' => $p->post_date,
 	) );
 }
@@ -108,13 +118,14 @@ add_action( 'save_post_epa_artigo', 'epa_sync_artigo', 20 );
  */
 function epa_sync_apagar_post( $post_id ) {
 	global $wpdb;
-	$pt = get_post_type( $post_id );
+	$pt = get_post_type( $post_id ); // descobre se e video ou artigo para apagar na tabela certa
 	if ( 'epa_video' === $pt ) {
 		$wpdb->delete( $wpdb->prefix . 'videos', array( 'id' => $post_id ) );
 	} elseif ( 'epa_artigo' === $pt ) {
 		$wpdb->delete( $wpdb->prefix . 'artigos', array( 'id' => $post_id ) );
 	}
 }
+// Dois ganchos: ao mandar para a lixeira (wp_trash_post) e ao apagar de vez (before_delete_post).
 add_action( 'wp_trash_post', 'epa_sync_apagar_post' );
 add_action( 'before_delete_post', 'epa_sync_apagar_post' );
 
@@ -123,18 +134,21 @@ add_action( 'before_delete_post', 'epa_sync_apagar_post' );
  */
 function epa_sync_conta( $user_id ) {
 	$u = get_userdata( $user_id );
-	if ( ! $u ) return;
+	if ( ! $u ) return; // usuario inexistente: nada a fazer
 	global $wpdb;
+	// replace: insere a conta se for nova ou atualiza se ja existir na tabela.
 	$wpdb->replace( $wpdb->prefix . 'contas', array(
 		'id'            => $u->ID,
 		'nome'          => $u->display_name,
 		'login'         => $u->user_login,
 		'email'         => $u->user_email,
 		'apelido'       => get_user_meta( $u->ID, 'nickname', true ),
-		'papel'         => ( is_array( $u->roles ) && $u->roles ) ? $u->roles[0] : '',
+		'papel'         => ( is_array( $u->roles ) && $u->roles ) ? $u->roles[0] : '', // primeiro papel (ex.: subscriber)
 		'data_cadastro' => $u->user_registered,
 	) );
 }
+// user_register dispara ao criar a conta; profile_update, ao editar o perfil.
+// Os dois ligam na mesma funcao para a tabela ficar sempre em dia.
 add_action( 'user_register', 'epa_sync_conta' );
 add_action( 'profile_update', 'epa_sync_conta' );
 
@@ -143,6 +157,7 @@ add_action( 'profile_update', 'epa_sync_conta' );
  */
 function epa_sync_apagar_conta( $user_id ) {
 	global $wpdb;
-	$wpdb->delete( $wpdb->prefix . 'contas', array( 'id' => $user_id ) );
+	$wpdb->delete( $wpdb->prefix . 'contas', array( 'id' => $user_id ) ); // tira a conta da tabela
 }
+// deleted_user dispara depois que o WordPress exclui o usuario de verdade.
 add_action( 'deleted_user', 'epa_sync_apagar_conta' );

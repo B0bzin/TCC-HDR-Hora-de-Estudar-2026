@@ -3,6 +3,14 @@
  * Personalização da página de login do WordPress (wp-login.php)
  * com a identidade visual do Hora de Estudar (Hora de Estudar).
  *
+ * POR QUE USAR GANCHOS (hooks) E NAO REESCREVER O wp-login.php:
+ * o arquivo wp-login.php faz parte do nucleo do WordPress e e sobrescrito a
+ * cada atualizacao; alem disso, ele cuida de seguranca (nonces, cookies, etc.).
+ * Por isso nao o editamos. Em vez disso, "penduramos" o nosso CSS, textos e
+ * elementos extras nos ganchos que o proprio WP oferece (login_head,
+ * login_form, login_footer...). Assim mantemos todo o comportamento seguro e
+ * so acrescentamos a aparencia, sem risco de perder as mudancas numa atualizacao.
+ *
  * @package Hora de Estudar
  */
 
@@ -12,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * Injeta o CSS da tela de login com a paleta do Hora de Estudar.
  */
 function epa_login_estilos() {
-    $logo = epa_logo_url();
+    $logo = epa_logo_url(); // pega a URL do logo para usar no CSS logo abaixo
+    // Daqui ate o <?php final a saida e HTML puro (bloco <style>): o CSS e impresso direto na tela de login.
     ?>
     <style type="text/css">
         :root {
@@ -244,6 +253,19 @@ function epa_login_sem_seta() {
 }
 add_action( 'login_footer', 'epa_login_sem_seta' );
 
+/**
+ * Aviso na tela de login depois que a pessoa exclui a propria conta
+ * (inc/conta.php redireciona para wp-login.php?conta=excluida).
+ * 'login_message' e o filtro do WordPress para textos acima do formulario de login.
+ */
+function epa_login_msg_conta_excluida( $message ) {
+    if ( isset( $_GET['conta'] ) && $_GET['conta'] === 'excluida' ) {
+        $message .= '<p class="message">Sua conta foi excluída. Todos os seus dados foram removidos do Hora de Estudar.</p>';
+    }
+    return $message;
+}
+add_filter( 'login_message', 'epa_login_msg_conta_excluida' );
+
 /* =========================================================
  * ACESSIBILIDADE (tamanho da fonte) e VLIBRAS na tela de login
  * ========================================================= */
@@ -338,12 +360,18 @@ add_action( 'login_footer', 'epa_login_acessibilidade_html' );
  * retornamos "sucesso", evitando o erro na tela. Só age em localhost;
  * em um servidor real (produção), o envio segue o fluxo normal.
  * ========================================================= */
+/** Retorna true quando o site esta rodando localmente (WAMP), false em um servidor real. */
 function epa_ambiente_local() {
-    $host = wp_parse_url( home_url(), PHP_URL_HOST );
+    $host = wp_parse_url( home_url(), PHP_URL_HOST ); // pega so o dominio da URL do site
     return in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true )
         || ( is_string( $host ) && substr( $host, -6 ) === '.local' );
 }
 
+/**
+ * Intercepta o envio de e-mail do WordPress. Em ambiente local, salva o e-mail
+ * num arquivo HTML e devolve "true" (fingindo que enviou), para o fluxo nao
+ * travar com erro. Em producao, deixa o WP enviar normalmente.
+ */
 function epa_captura_email_local( $return, $atts ) {
     if ( ! epa_ambiente_local() ) {
         return $return; // produção: deixa o WordPress enviar normalmente
@@ -353,6 +381,7 @@ function epa_captura_email_local( $return, $atts ) {
     $subject = isset( $atts['subject'] ) ? $atts['subject'] : '';
     $message = isset( $atts['message'] ) ? $atts['message'] : '';
 
+    // Monta a pasta wp-content/uploads/hde-emails e a cria se ainda nao existir.
     $uploads = wp_upload_dir();
     $dir     = trailingslashit( $uploads['basedir'] ) . 'hde-emails';
     if ( ! file_exists( $dir ) ) {
@@ -363,8 +392,10 @@ function epa_captura_email_local( $return, $atts ) {
              . '<p><strong>Para:</strong> ' . esc_html( $to ) . '</p>'
              . '<p><strong>Assunto:</strong> ' . esc_html( $subject ) . '</p><hr>'
              . '<pre style="white-space:pre-wrap;font-family:Arial,Helvetica,sans-serif;">' . esc_html( $message ) . '</pre>';
-    file_put_contents( $arquivo, $html );
+    file_put_contents( $arquivo, $html ); // grava o e-mail como arquivo em vez de enviar
 
     return true; // finge que enviou, para não exibir o erro de e-mail
 }
+// pre_wp_mail e um filtro que roda ANTES do envio real: devolver um valor diferente
+// de null "curto-circuita" o wp_mail. O 10 e a prioridade e o 2 = numero de argumentos.
 add_filter( 'pre_wp_mail', 'epa_captura_email_local', 10, 2 );

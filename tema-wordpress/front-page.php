@@ -3,19 +3,26 @@
  * Página inicial do Hora de Estudar.
  * @package Hora de Estudar
  */
+// Impede o acesso direto ao arquivo: so roda se o WordPress ja estiver carregado (ABSPATH definida).
 if ( ! defined( 'ABSPATH' ) ) exit;
+// Carrega o cabecalho do tema (header.php): <head>, menu, abertura do <body>.
 get_header();
 
+// Monta antecipadamente as URLs usadas nos botoes, para nao repetir chamadas de funcao no meio do HTML.
+// epa_url_pagina() e funcao propria do tema (definida no functions.php); retorna o link de uma pagina pelo slug.
 $url_sobre     = epa_url_pagina( 'sobre' );
+// get_post_type_archive_link() devolve a URL da listagem (arquivo) de um tipo de conteudo (CPT).
 $url_videos    = get_post_type_archive_link( 'epa_video' );
 $url_artigos   = get_post_type_archive_link( 'epa_artigo' );
 $url_registrar = epa_url_pagina( 'registrar' );
 ?>
 
-<!-- Hero / Slider (Bootstrap 5) -->
+<!-- Hero / Slider (Bootstrap 5): banner rotativo com 3 slides de apresentacao. -->
+<!-- O atributo data-bs-ride="carousel" faz o Bootstrap trocar os slides automaticamente. -->
 <section class="slider_section">
     <div id="customCarousel1" class="carousel slide" data-bs-ride="carousel">
         <div class="carousel-inner">
+            <!-- Primeiro slide (classe "active" = o que aparece ao carregar a pagina). -->
             <div class="carousel-item active">
                 <div class="container">
                     <div class="row align-items-center py-4">
@@ -25,6 +32,7 @@ $url_registrar = epa_url_pagina( 'registrar' );
                                 <p>Descubra métodos pedagógicos modernos para tornar o aprendizado dos seus filhos mais divertido, 
                                     eficaz e cheio de significado.</p>
                                 <div class="btn-box mt-4">
+                                    <!-- esc_url() limpa a URL antes de imprimir (seguranca): evita que caracteres estranhos quebrem o link ou injetem codigo. -->
                                     <a href="<?php echo esc_url( $url_sobre ); ?>" class="btn1">Comece agora</a>
                                 </div>
                             </div>
@@ -35,6 +43,7 @@ $url_registrar = epa_url_pagina( 'registrar' );
                     </div>
                 </div>
             </div>
+            <!-- Segundo slide: chamada para a biblioteca de videos. -->
             <div class="carousel-item">
                 <div class="container">
                     <div class="row align-items-center py-4">
@@ -53,6 +62,7 @@ $url_registrar = epa_url_pagina( 'registrar' );
                     </div>
                 </div>
             </div>
+            <!-- Terceiro slide: convite para criar conta gratuita. -->
             <div class="carousel-item">
                 <div class="container">
                     <div class="row align-items-center py-4">
@@ -72,6 +82,7 @@ $url_registrar = epa_url_pagina( 'registrar' );
                 </div>
             </div>
         </div>
+        <!-- Controles do carrossel: bolinhas indicadoras (trocam de slide) e o botao de pausar a troca automatica. -->
         <div class="container position-relative">
             <div class="carousel-indicators">
                 <button type="button" data-bs-target="#customCarousel1" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Ir para o slide 1"></button>
@@ -86,7 +97,11 @@ $url_registrar = epa_url_pagina( 'registrar' );
 </section>
 
 <?php // Atalho de administração (visível apenas para administradores)
+// current_user_can( 'manage_options' ) verifica a permissao do usuario logado: so administradores entram neste bloco.
+// Assim o painel abaixo nunca aparece para pais/visitantes comuns.
 if ( current_user_can( 'manage_options' ) ) :
+    // Se a funcao propria hde_url_gestao() existir, usa ela; senao, cai no link padrao /gestao-usuarios/.
+    // function_exists() evita erro fatal caso a funcao ainda nao tenha sido definida.
     $url_gestao = function_exists( 'hde_url_gestao' ) ? hde_url_gestao() : home_url( '/gestao-usuarios/' ); ?>
 <div class="container-xxl pt-4">
     <div class="container">
@@ -105,12 +120,13 @@ if ( current_user_can( 'manage_options' ) ) :
         </div>
     </div>
 </div>
-<?php endif; ?>
+<?php endif; // fim do bloco exclusivo de administrador ?>
 
-<!-- Apresentação do Hora de Estudar -->
+<!-- Apresentação do Hora de Estudar: texto curto explicando o projeto. -->
 <div class="container-xxl py-4">
     <div class="container">
         <div class="text-center mx-auto mb-5 wow fadeInUp" style="max-width:860px;">
+            <!-- bloginfo( "name" ) imprime o nome do site configurado no painel (Configuracoes > Geral). -->
             <h2 class="mb-3 h1">Conheça o <?php bloginfo( "name" ); ?></h2>
             <p>O <strong>Hora de Estudar</strong> é um projeto do Instituto Federal do Paraná voltado a pais e responsáveis que desejam apoiar a educação dos filhos com mais segurança e criatividade. Reunimos conteúdos, vídeos e artigos baseados em métodos comprovados pela ciência e pela pedagogia moderna, tudo num único lugar, gratuito e acessível.</p>
             <a class="btn btnDefault py-3 px-5 mt-3" href="<?php echo esc_url( $url_sobre ); ?>">Saiba mais sobre o projeto</a>
@@ -131,6 +147,8 @@ if ( current_user_can( 'manage_options' ) ) :
             <div class="col-lg-6 about-img wow fadeInUp" data-wow-delay="0.5s">
                 <div class="row">
                     <div class="col-12 text-center">
+                        <!-- EPA_URI e uma constante do tema (definida no functions.php) com o endereco da pasta do tema. -->
+                        <!-- Usar a constante evita escrever o caminho completo a mao e mantem as imagens funcionando se o site mudar de endereco. -->
                         <img class="img-fluid w-75 rounded-circle bg-light p-3" src="<?php echo esc_url( EPA_URI ); ?>/assets/img/about-1.jpg" alt="Crianças estudando">
                     </div>
                     <div class="col-6 text-start" style="margin-top:-150px;">
@@ -176,6 +194,8 @@ if ( current_user_can( 'manage_options' ) ) :
         </div>
         <div class="row g-4">
             <?php
+            // Lista fixa das 6 areas de conteudo. Cada item e um array com: imagem, slug (apelido na URL), titulo e texto.
+            // Guardar tudo num array evita repetir o mesmo HTML 6 vezes: o foreach logo abaixo monta os cards automaticamente.
             $categorias = array(
                 array( 'img' => 'classes-1.jpg', 'slug' => 'educacao-formal',           'titulo' => 'Educação Formal',           'texto' => 'Entenda como funciona o currículo escolar e como os pais podem reforçar em casa o que é ensinado na escola de forma simples e eficaz.' ),
                 array( 'img' => 'classes-2.jpg', 'slug' => 'educacao-social',           'titulo' => 'Educação Social',           'texto' => 'Descubra estratégias para desenvolver a inteligência emocional, empatia e habilidades sociais nas crianças desde cedo.' ),
@@ -184,14 +204,19 @@ if ( current_user_can( 'manage_options' ) ) :
                 array( 'img' => 'classes-5.jpg', 'slug' => 'atividades-complementares', 'titulo' => 'Atividades Complementares', 'texto' => 'Arte, música, esporte e jogos cognitivos que estimulam criatividade, concentração e desenvolvimento integral das crianças.' ),
                 array( 'img' => 'classes-6.jpg', 'slug' => 'autocontrole-e-resiliencia','titulo' => 'Autocontrole e Resiliência','texto' => 'Como ajudar as crianças a lidarem com frustrações, erros e dificuldades, desenvolvendo confiança e persistência para aprender.' ),
             );
+            // $delay controla o atraso da animacao de entrada; vai aumentando a cada card para eles surgirem em sequencia.
             $delay = 0.1;
+            // foreach percorre cada area da lista; usamos foreach (e nao for) porque so queremos passar item a item, sem indice numerico.
+            // epa_area_url() (funcao do tema) devolve o link da pagina daquela area a partir do slug.
             foreach ( $categorias as $cat ) : $url_area = epa_area_url( $cat['slug'] ); ?>
                 <div class="col-lg-4 col-md-6 wow fadeInUp" data-wow-delay="<?php echo esc_attr( $delay ); ?>s">
                     <div class="classes-item">
                         <div class="card_categoria_img w-75 mx-auto p-3">
+                            <!-- esc_attr() escapa valores que vao dentro de atributos HTML (src, alt): evita quebrar o atributo e ataques de injecao. -->
                             <img class="img-fluid" src="<?php echo esc_url( EPA_URI ); ?>/assets/img/<?php echo esc_attr( $cat['img'] ); ?>" alt="<?php echo esc_attr( $cat['titulo'] ); ?>">
                         </div>
                         <div class="card_categoria p-4 pt-5 mt-n5">
+                            <!-- esc_html() escapa texto que aparece na pagina: converte < > & em entidades para o conteudo nunca virar codigo. -->
                             <a class="d-block text-center h3 mt-3 mb-3" href="<?php echo esc_url( $url_area ); ?>"><?php echo esc_html( $cat['titulo'] ); ?></a>
                             <p class="text-justify"><?php echo esc_html( $cat['texto'] ); ?></p>
                             <div class="text-center mt-3">
@@ -200,12 +225,12 @@ if ( current_user_can( 'manage_options' ) ) :
                         </div>
                     </div>
                 </div>
-            <?php $delay += 0.2; endforeach; ?>
+            <?php $delay += 0.2; endforeach; // aumenta o atraso e fecha o loop de areas ?>
         </div>
     </div>
 </div>
 
-<!-- Formulário de contato (funcional) -->
+<!-- Formulário de contato (funcional): envia os dados para o WordPress processar e salvar/enviar. -->
 <div class="container-xxl py-4" id="contato">
     <div class="container">
         <div class="bg-light rounded">
@@ -215,14 +240,23 @@ if ( current_user_can( 'manage_options' ) ) :
                         <h2 class="mb-4 h1">Fale com a gente</h2>
                         <p class="mb-4">Tem dúvidas, sugestões ou quer saber mais sobre o projeto? Envie uma mensagem e nossa equipe responde em breve.</p>
 
-                        <?php if ( isset( $_GET['contato'] ) && $_GET['contato'] === 'ok' ) : ?>
+                        <?php
+                        // Depois de enviar, o processamento redireciona de volta para ca acrescentando ?contato=ok ou ?contato=erro na URL.
+                        // isset() confere se o parametro existe antes de ler, para nao gerar aviso quando a pagina abre normalmente.
+                        if ( isset( $_GET['contato'] ) && $_GET['contato'] === 'ok' ) : ?>
+                            <!-- Mensagem de sucesso: aparece quando o envio deu certo. -->
                             <div class="epa-notice epa-notice-success"><i class="fa fa-check-circle me-2"></i>Mensagem enviada com sucesso! Obrigado pelo contato.</div>
                         <?php elseif ( isset( $_GET['contato'] ) && $_GET['contato'] === 'erro' ) : ?>
+                            <!-- Mensagem de erro: aparece quando faltou preencher algo obrigatorio. -->
                             <div class="epa-notice epa-notice-error"><i class="fa fa-exclamation-circle me-2"></i>Preencha nome, e-mail válido e a mensagem para enviar.</div>
                         <?php endif; ?>
 
+                        <!-- O form envia (POST) para admin-post.php, arquivo padrao do WordPress que recebe formularios. -->
                         <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                            <!-- Campo oculto "action": diz ao WordPress qual rotina (hook epa_contato) deve tratar este envio. -->
                             <input type="hidden" name="action" value="epa_contato">
+                            <!-- wp_nonce_field() cria um campo de seguranca (token). Ele comprova que o envio veio deste formulario -->
+                            <!-- e nao de um site externo tentando forjar o POST (protecao contra CSRF). -->
                             <?php wp_nonce_field( 'epa_contato', 'epa_contato_nonce' ); ?>
                             <div class="row g-3">
                                 <div class="col-sm-6">
@@ -257,4 +291,4 @@ if ( current_user_can( 'manage_options' ) ) :
     </div>
 </div>
 
-<?php get_footer(); ?>
+<?php get_footer(); // carrega o rodape do tema (footer.php) e fecha o <body>/<html> ?>

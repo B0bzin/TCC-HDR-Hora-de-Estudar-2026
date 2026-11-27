@@ -5,8 +5,11 @@
  * @package Hora de Estudar
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
+// Carrega o cabecalho padrao do tema (menu, topo, abertura do HTML).
 get_header();
 
+// Guarda a URL desta propria pagina de gestao. Ela e reutilizada em varios
+// links (Ver, Editar, Cancelar, Voltar), por isso fica numa variavel.
 $url = hde_url_gestao();
 ?>
 
@@ -48,14 +51,18 @@ $url = hde_url_gestao();
     <div class="container py-5">
         <div class="col-md-9"><div class="detail-box">
             <h1><i class="fa fa-users-cog me-2" aria-hidden="true"></i>Gestão de Usuários</h1>
-            <p>Área restrita aos administradores para gerenciar contas e moderar os comentários dos vídeos.</p>
+            <p>Área restrita aos administradores para gerenciar contas e moderar os comentários dos vídeos e artigos.</p>
         </div></div>
     </div>
 </section>
 
 <div class="container-xxl py-5 hde-gestao">
     <div class="container">
-    <?php if ( ! hde_admin_pode() ) : ?>
+    <?php
+    // Porteiro da pagina: se o visitante NAO for administrador, mostra apenas
+    // o aviso de "Acesso restrito" e nao renderiza nada do painel abaixo.
+    // Isso evita que um usuario comum veja (ou mexa) nos dados dos outros.
+    if ( ! hde_admin_pode() ) : ?>
         <div class="col-lg-8 mx-auto">
             <div class="register-section text-center">
                 <i class="fa fa-lock fa-3x mb-3" style="color:#C62828;"></i>
@@ -65,9 +72,12 @@ $url = hde_url_gestao();
             </div>
         </div>
     <?php else :
+        // A partir daqui o visitante E administrador: o painel completo e montado.
 
-        // Mensagens de retorno
+        // Mensagens de retorno: as acoes (salvar/excluir) redirecionam de volta
+        // para ca com ?msg=... na URL. Aqui traduzimos esse codigo num aviso visivel.
         $msg = isset( $_GET['msg'] ) ? sanitize_text_field( $_GET['msg'] ) : '';
+        // Tabela que relaciona cada codigo de mensagem a um tipo (ok/erro) e ao texto exibido.
         $avisos = array(
             'salvo'           => array( 'ok',  'Usuário atualizado com sucesso.' ),
             'excluido'        => array( 'ok',  'Usuário excluído.' ),
@@ -75,29 +85,46 @@ $url = hde_url_gestao();
             'coment_excluido' => array( 'ok',  'Comentário excluído.' ),
             'erro'            => array( 'err', 'Não foi possível concluir a ação (talvez não seja permitido para essa conta).' ),
         );
+        // Se o codigo recebido existe na tabela, escolhe a cor/icone (verde=ok, vermelho=erro)
+        // e imprime o aviso. esc_html protege o texto antes de jogar na tela.
         if ( isset( $avisos[ $msg ] ) ) {
             $tipo = $avisos[ $msg ][0] === 'ok' ? 'epa-notice-success' : 'epa-notice-error';
             $ico  = $avisos[ $msg ][0] === 'ok' ? 'fa-check-circle' : 'fa-exclamation-circle';
             echo '<div class="epa-notice ' . $tipo . '"><i class="fa ' . $ico . ' me-2"></i>' . esc_html( $avisos[ $msg ][1] ) . '</div>';
         }
 
+        // Esta pagina tem VARIOS modos de exibicao, decididos pelo que vem na URL:
+        //   ?editar=ID        -> formulario para editar um usuario
+        //   ?ver=ID           -> ficha de leitura de um usuario
+        //   ?editar_coment=ID -> formulario para editar um comentario
+        //   (nada disso)      -> lista de usuarios + lista de comentarios (modo padrao)
+        // Assim a mesma pagina serve para listar, ver, editar e moderar sem criar varias paginas.
+
         /* ============================================================
          * MODO 1: EDITAR USUÁRIO
          * ========================================================= */
+        // MODO 1 so e ativado quando ha ?editar=ID na URL.
         if ( isset( $_GET['editar'] ) ) :
-            $uid = intval( $_GET['editar'] );
-            $u   = get_userdata( $uid );
+            $uid = intval( $_GET['editar'] ); // intval evita que algo que nao seja numero vire ID
+            $u   = get_userdata( $uid );      // busca os dados desse usuario no WordPress
+            // Se o ID nao corresponde a ninguem, mostra erro; senao, monta o formulario.
             if ( ! $u ) : echo '<div class="epa-notice epa-notice-error">Usuário não encontrado.</div>';
             else :
+                // Busca os filhos cadastrados por esse usuario (se a funcao existir no tema).
                 $filhos = function_exists( 'hde_get_filhos' ) ? hde_get_filhos( $uid ) : array();
             ?>
             <div class="register-section col-lg-9 mx-auto">
                 <h2 class="mb-1">Editar usuário #<?php echo (int) $uid; ?></h2>
                 <p style="color:#546E7A;">Login <strong><?php echo esc_html( $u->user_login ); ?></strong></p>
+                <!-- Formulario enviado via POST para o admin-post.php, que e quem processa a acao no servidor -->
                 <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                    <!-- "action" diz ao WordPress qual funcao deve tratar este envio (hde_admin_user) -->
                     <input type="hidden" name="action" value="hde_admin_user">
+                    <!-- Leva junto o ID do usuario que esta sendo editado -->
                     <input type="hidden" name="uid" value="<?php echo (int) $uid; ?>">
-                    <?php wp_nonce_field( 'hde_admin_user', 'hde_admin_nonce' ); ?>
+                    <?php // Campo de seguranca (nonce): token unico que prova que o formulario veio daqui,
+                          // e nao de um site malicioso tentando forjar o envio (protecao contra CSRF).
+                          wp_nonce_field( 'hde_admin_user', 'hde_admin_nonce' ); ?>
                     <div class="row g-3">
                         <div class="col-sm-6">
                             <label class="epa-label-coment">Nome</label>
@@ -117,19 +144,23 @@ $url = hde_url_gestao();
                         <textarea name="bio" class="form-control formDefault" rows="3"><?php echo esc_textarea( $u->description ); ?></textarea>
                     </div>
 
-                    <?php if ( $filhos ) : ?>
+                    <?php // So mostra o bloco de observacoes se o usuario tiver ao menos um filho cadastrado.
+                    if ( $filhos ) : ?>
                         <hr class="my-4">
                         <h3 class="mb-3" style="font-size:1.1rem;color:#0D4E93;">Observações dos filhos</h3>
-                        <?php foreach ( $filhos as $f ) : ?>
+                        <?php // Repete uma caixa de observacoes para cada filho.
+                        foreach ( $filhos as $f ) : ?>
                             <div class="hde-filho-box">
                                 <strong style="color:#0D4E93;"><i class="fa fa-child me-1"></i><?php echo esc_html( $f['nome'] ); ?></strong>
                                 <?php
+                                // Monta uma linha resumo (idade, serie, escola) so com os campos preenchidos.
                                 $meta = array();
                                 if ( ! empty( $f['idade'] ) )  $meta[] = esc_html( $f['idade'] ) . ' anos';
                                 if ( ! empty( $f['serie'] ) )  $meta[] = esc_html( $f['serie'] );
                                 if ( ! empty( $f['escola'] ) ) $meta[] = esc_html( $f['escola'] );
                                 if ( $meta ) echo ' <small style="color:#8A939E;">(' . implode( ', ', $meta ) . ')</small>';
                                 ?>
+                                <!-- O nome do campo usa obs[ID]: assim as observacoes voltam agrupadas por filho no servidor -->
                                 <textarea name="obs[<?php echo esc_attr( $f['id'] ); ?>]" class="form-control formDefault mt-2" rows="2" placeholder="Observações..."><?php echo esc_textarea( $f['obs'] ?? '' ); ?></textarea>
                             </div>
                         <?php endforeach; ?>
@@ -137,6 +168,7 @@ $url = hde_url_gestao();
 
                     <div class="mt-4">
                         <button type="submit" class="btn btnDefault py-2 px-4"><i class="fa fa-save me-2"></i>Salvar alterações</button>
+                        <!-- Cancelar nao salva nada: apenas volta para a ficha de leitura (?ver=ID) do mesmo usuario -->
                         <a class="btn py-2 px-4" style="background:#ECEFF1;color:#546E7A;" href="<?php echo esc_url( add_query_arg( 'ver', $uid, $url ) ); ?>">Cancelar</a>
                     </div>
                 </form>
@@ -147,12 +179,14 @@ $url = hde_url_gestao();
         /* ============================================================
          * MODO 2: VISUALIZAR USUÁRIO
          * ========================================================= */
+        // MODO 2 e ativado por ?ver=ID: mostra a ficha do usuario apenas para leitura (sem editar).
         elseif ( isset( $_GET['ver'] ) ) :
             $uid = intval( $_GET['ver'] );
             $u   = get_userdata( $uid );
             if ( ! $u ) : echo '<div class="epa-notice epa-notice-error">Usuário não encontrado.</div>';
             else :
                 $filhos = function_exists( 'hde_get_filhos' ) ? hde_get_filhos( $uid ) : array();
+                // Foto de perfil do usuario (se o tema tiver a funcao que gera essa URL).
                 $avatar = function_exists( 'epa_avatar_url' ) ? epa_avatar_url( $uid ) : '';
             ?>
             <div class="register-section col-lg-9 mx-auto">
@@ -172,7 +206,8 @@ $url = hde_url_gestao();
                 </table>
 
                 <h3 style="font-size:1.1rem;color:#0D4E93;"><i class="fa fa-child me-1"></i>Filhos (<?php echo count( $filhos ); ?>)</h3>
-                <?php if ( ! $filhos ) : ?>
+                <?php // Se nao houver filhos, mostra um aviso; senao, lista cada um com seus dados.
+                if ( ! $filhos ) : ?>
                     <p style="color:#8A939E;">Este usuário não cadastrou filhos.</p>
                 <?php else : foreach ( $filhos as $f ) : ?>
                     <div class="hde-filho-box">
@@ -193,7 +228,9 @@ $url = hde_url_gestao();
                 <?php endforeach; endif; ?>
 
                 <div class="mt-4">
+                    <!-- Leva ao MODO 1 (edicao) do mesmo usuario, acrescentando ?editar=ID na URL -->
                     <a class="btn btnDefault py-2 px-4" href="<?php echo esc_url( add_query_arg( 'editar', $uid, $url ) ); ?>"><i class="fa fa-edit me-2"></i>Editar</a>
+                    <!-- Volta ao modo padrao (lista), usando a URL limpa, sem parametros -->
                     <a class="btn py-2 px-4" style="background:#ECEFF1;color:#546E7A;" href="<?php echo esc_url( $url ); ?>"><i class="fa fa-arrow-left me-2"></i>Voltar à lista</a>
                 </div>
             </div>
@@ -203,9 +240,10 @@ $url = hde_url_gestao();
         /* ============================================================
          * MODO 3: EDITAR COMENTÁRIO
          * ========================================================= */
+        // MODO 3 e ativado por ?editar_coment=ID: formulario para moderar o texto de um comentario.
         elseif ( isset( $_GET['editar_coment'] ) ) :
             $cid = intval( $_GET['editar_coment'] );
-            $c   = get_comment( $cid );
+            $c   = get_comment( $cid ); // busca o comentario pelo ID
             if ( ! $c ) : echo '<div class="epa-notice epa-notice-error">Comentário não encontrado.</div>';
             else : ?>
             <div class="register-section col-lg-9 mx-auto">
@@ -213,10 +251,13 @@ $url = hde_url_gestao();
                 <p style="color:#546E7A;">Por <strong><?php echo esc_html( $c->comment_author ); ?></strong> no vídeo
                     <a href="<?php echo esc_url( get_permalink( $c->comment_post_ID ) ); ?>" target="_blank"><?php echo esc_html( get_the_title( $c->comment_post_ID ) ); ?></a>
                 </p>
+                <!-- Formulario POST para o admin-post.php, tratado pela acao hde_admin_coment -->
                 <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                     <input type="hidden" name="action" value="hde_admin_coment">
+                    <!-- Leva o ID do comentario que esta sendo editado -->
                     <input type="hidden" name="cid" value="<?php echo (int) $cid; ?>">
-                    <?php wp_nonce_field( 'hde_admin_coment', 'hde_coment_nonce' ); ?>
+                    <?php // Nonce de seguranca deste formulario (protege contra envios forjados / CSRF).
+                          wp_nonce_field( 'hde_admin_coment', 'hde_coment_nonce' ); ?>
                     <label class="epa-label-coment">Texto do comentário</label>
                     <textarea name="conteudo" class="form-control formDefault" rows="5"><?php echo esc_textarea( $c->comment_content ); ?></textarea>
                     <div class="mt-3">
@@ -230,23 +271,31 @@ $url = hde_url_gestao();
         /* ============================================================
          * MODO PADRÃO: LISTA + BUSCA + COMENTÁRIOS
          * ========================================================= */
+        // MODO PADRAO: quando nao ha nenhum parametro acima, mostra a lista de usuarios
+        // (com busca) e a lista de comentarios dos videos.
         else :
+            // Texto digitado na busca. wp_unslash remove barras extras e sanitize_text_field limpa o valor.
             $busca = isset( $_GET['busca'] ) ? sanitize_text_field( wp_unslash( $_GET['busca'] ) ) : '';
+            // Se a busca for so numeros, trata como ID e procura um unico usuario exato.
             if ( $busca !== '' && ctype_digit( $busca ) ) {
                 $ud = get_userdata( intval( $busca ) );
                 $usuarios = $ud ? array( $ud ) : array();
             } else {
+                // Caso contrario, lista ate 300 usuarios ordenados por ID.
                 $args = array( 'number' => 300, 'orderby' => 'ID', 'order' => 'ASC' );
+                // Se houver texto, filtra por login, e-mail, apelido ou nome exibido (busca parcial com *).
                 if ( $busca !== '' ) {
                     $args['search'] = '*' . $busca . '*';
                     $args['search_columns'] = array( 'user_login', 'user_email', 'user_nicename', 'display_name' );
                 }
+                // get_users e a funcao oficial do WordPress para listar contas (parte do "R" de ler no CRUD).
                 $usuarios = get_users( $args );
             }
             ?>
             <!-- USUÁRIOS -->
             <div class="register-section">
                 <h2 class="mb-3"><i class="fa fa-users me-2"></i>Usuários (<?php echo count( $usuarios ); ?>)</h2>
+                <!-- Formulario de busca em GET: o texto vai para a URL (?busca=...) e recarrega a mesma pagina -->
                 <form method="get" action="<?php echo esc_url( $url ); ?>" class="mb-4">
                     <div class="hde-busca-wrap">
                         <i class="fa fa-search" aria-hidden="true"></i>
@@ -263,12 +312,15 @@ $url = hde_url_gestao();
                         <th>ID</th><th>Usuário</th><th>E-mail</th><th>Filhos</th><th>Ações</th>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ( $usuarios as $u ) :
+                    <?php // Percorre a lista e monta uma linha da tabela para cada usuario.
+                    foreach ( $usuarios as $u ) :
                         $uid    = $u->ID;
-                        $av     = function_exists( 'epa_avatar_url' ) ? epa_avatar_url( $uid ) : '';
-                        $nf     = function_exists( 'hde_get_filhos' ) ? count( hde_get_filhos( $uid ) ) : 0;
-                        $eh_admin = user_can( $uid, 'manage_options' );
-                        $sou_eu   = ( $uid === get_current_user_id() );
+                        $av     = function_exists( 'epa_avatar_url' ) ? epa_avatar_url( $uid ) : ''; // foto de perfil
+                        $nf     = function_exists( 'hde_get_filhos' ) ? count( hde_get_filhos( $uid ) ) : 0; // quantos filhos tem
+                        $eh_admin = user_can( $uid, 'manage_options' ); // este usuario e administrador?
+                        $sou_eu   = ( $uid === get_current_user_id() );  // esta linha sou eu mesmo (admin logado)?
+                        // Monta o link de exclusao ja com o nonce embutido (wp_nonce_url),
+                        // para que a acao de excluir so seja aceita se o token conferir.
                         $del    = wp_nonce_url( admin_url( 'admin-post.php?action=hde_del_user&uid=' . $uid ), 'hde_del_user' );
                     ?>
                         <tr>
@@ -282,11 +334,17 @@ $url = hde_url_gestao();
                             <td data-label="E-mail"><?php echo esc_html( $u->user_email ); ?></td>
                             <td data-label="Filhos"><?php echo $nf ? '<span class="hde-tab hde-tab-ok">' . (int) $nf . '</span>' : '<span style="color:#B0BEC5;">0</span>'; ?></td>
                             <td class="hde-acoes" data-label="Ações" style="white-space:nowrap;">
+                                <!-- Ver: abre o MODO 2 (ficha) deste usuario -->
                                 <a class="hde-ver" href="<?php echo esc_url( add_query_arg( 'ver', $uid, $url ) ); ?>"><i class="fa fa-eye"></i>Ver</a>
+                                <!-- Editar: abre o MODO 1 (formulario) deste usuario -->
                                 <a class="hde-edit" href="<?php echo esc_url( add_query_arg( 'editar', $uid, $url ) ); ?>"><i class="fa fa-edit"></i>Editar</a>
-                                <?php if ( ! $sou_eu && ! $eh_admin ) : ?>
+                                <?php // Botao Excluir so aparece se NAO for eu mesmo e NAO for admin.
+                                      // Assim impedimos apagar a propria conta ou a de outro administrador por engano.
+                                if ( ! $sou_eu && ! $eh_admin ) : ?>
+                                    <!-- confirm() do navegador pede uma confirmacao antes de seguir para o link de exclusao -->
                                     <a class="hde-del" href="<?php echo esc_url( $del ); ?>" onclick="return confirm('Excluir definitivamente o usuário <?php echo esc_js( $u->display_name ); ?>? Esta ação não pode ser desfeita.');"><i class="fa fa-trash"></i>Excluir</a>
                                 <?php else : ?>
+                                    <!-- Nos casos bloqueados (eu mesmo ou outro admin) mostra so um cadeado, sem botao de excluir -->
                                     <span style="color:#B0BEC5;font-size:.8rem;" title="Não é possível excluir administradores nem você mesmo"><i class="fa fa-lock"></i></span>
                                 <?php endif; ?>
                             </td>
@@ -298,32 +356,38 @@ $url = hde_url_gestao();
                 <?php endif; ?>
             </div>
 
-            <!-- COMENTÁRIOS DOS VÍDEOS -->
+            <!-- COMENTÁRIOS DOS VÍDEOS E DOS ARTIGOS -->
             <div class="register-section" id="comentarios">
-                <h2 class="mb-3"><i class="fa fa-comments me-2"></i>Comentários dos vídeos</h2>
+                <h2 class="mb-3"><i class="fa fa-comments me-2"></i>Comentários dos vídeos e artigos</h2>
                 <?php
+                // get_comments e a funcao oficial do WordPress para buscar comentarios.
+                // Aqui pegamos ate 200 comentarios dos videos E dos artigos (os dois tipos de conteudo do site),
+                // de todos os status (aprovados e pendentes), do mais novo para o mais antigo.
                 $comentarios = get_comments( array(
-                    'post_type' => 'epa_video',
+                    'post_type' => array( 'epa_video', 'epa_artigo' ),
                     'status'    => 'all',
                     'number'    => 200,
                     'orderby'   => 'comment_date',
                     'order'     => 'DESC',
                 ) );
                 if ( ! $comentarios ) : ?>
-                    <p style="color:#8A939E;">Ainda não há comentários nos vídeos.</p>
+                    <p style="color:#8A939E;">Ainda não há comentários nos vídeos e artigos.</p>
                 <?php else : ?>
                 <div class="hde-table-scroll">
                 <table class="hde-tabela">
-                    <thead><tr><th>Autor</th><th>Vídeo</th><th>Comentário</th><th>Status</th><th>Ações</th></tr></thead>
+                    <thead><tr><th>Autor</th><th>Conteúdo</th><th>Comentário</th><th>Status</th><th>Ações</th></tr></thead>
                     <tbody>
-                    <?php foreach ( $comentarios as $c ) :
+                    <?php // Uma linha por comentario.
+                    foreach ( $comentarios as $c ) :
                         $cid = $c->comment_ID;
+                        // Link de exclusao do comentario, tambem protegido por nonce.
                         $del = wp_nonce_url( admin_url( 'admin-post.php?action=hde_del_coment&cid=' . $cid ), 'hde_del_coment' );
+                        // No WordPress, comment_approved === '1' significa comentario aprovado.
                         $aprovado = ( (string) $c->comment_approved === '1' );
                     ?>
                         <tr>
                             <td data-label="Autor"><strong><?php echo esc_html( $c->comment_author ?: 'Anônimo' ); ?></strong><br><small style="color:#8A939E;"><?php echo esc_html( date_i18n( 'd/m/Y H:i', strtotime( $c->comment_date ) ) ); ?></small></td>
-                            <td data-label="Vídeo"><a href="<?php echo esc_url( get_permalink( $c->comment_post_ID ) ); ?>" target="_blank" style="color:#0D4E93;"><?php echo esc_html( wp_trim_words( get_the_title( $c->comment_post_ID ), 6 ) ); ?></a></td>
+                            <td data-label="Conteúdo"><a href="<?php echo esc_url( get_permalink( $c->comment_post_ID ) ); ?>" target="_blank" style="color:#0D4E93;"><?php echo esc_html( wp_trim_words( get_the_title( $c->comment_post_ID ), 6 ) ); ?></a></td>
                             <td data-label="Comentário" style="max-width:360px;"><?php echo esc_html( wp_trim_words( $c->comment_content, 24 ) ); ?></td>
                             <td data-label="Status"><?php echo $aprovado ? '<span class="hde-tab hde-tab-ok">aprovado</span>' : '<span class="hde-tab hde-tab-no">pendente</span>'; ?></td>
                             <td class="hde-acoes" data-label="Ações" style="white-space:nowrap;">
