@@ -1,0 +1,76 @@
+/* Pop-up de convite ao login (inc/login-popup.php). Usa o modal do Bootstrap 5 com a cara do site. */
+.epa-login-popup .modal-dialog { max-width: 440px; }
+.epa-login-popup .modal-content {
+    border: 0;
+    border-radius: 22px;
+    padding: 30px 28px 22px;
+    box-shadow: 0 18px 50px rgba(13, 78, 147, .25);
+    position: relative;
+}
+.epa-login-popup .modal-body { padding: 0; }
+/* Enquanto o pop-up esta aberto, ele e o fundo ficam acima dos botoes flutuantes
+   (VLibras usa z-index 99999 e o botao de acessibilidade, 9998). */
+.epa-login-popup { z-index: 100001; }
+.modal-backdrop { z-index: 100000; }
+/* Botao de fechar desenhado aqui mesmo (o Bootstrap local do tema nao traz o icone do X). */
+.epa-login-popup-fechar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;           /* alvo de toque confortavel */
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #5C6B7A;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+.epa-login-popup-fechar:hover,
+.epa-login-popup-fechar:focus { background: #EEF3F8; color: #0D4E93; outline: 2px solid #1A77D2; }
+.epa-login-popup-logo {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    margin-bottom: 10px;
+}
+.epa-login-popup-titulo {
+    color: #0D4E93;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+.epa-login-popup-texto {
+    color: #3A4A5C;
+    font-size: 1rem;
+    line-height: 1.55;
+    margin-bottom: 18px;
+}
+.epa-login-popup-botoes .btn { font-weight: 700; }
+.epa-login-popup-criar {
+    background: #E3EEF9;
+    color: #0D4E93 !important;
+    border: 2px solid #1A77D2;
+    border-radius: 30px;
+}
+.epa-login-popup-criar:hover,
+.epa-login-popup-criar:focus { background: #D0E3F7; }
+.epa-login-popup-continuar {
+    color: #0D4E93;
+    text-decoration: underline;   /* link reconhecivel sem depender da cor */
+    font-weight: 600;
+}
+.epa-login-popup-nota {
+    color: #5C6B7A;
+    font-size: .82rem;
+    margin: 16px 0 0;
+}
+.epa-login-popup-nota a { color: #0D4E93; text-decoration: underline; }
+@media (max-width: 480px) {
+    .epa-login-popup .modal-content { padding: 26px 18px 18px; border-radius: 18px; }
+    .epa-login-popup-logo { width: 76px; height: 76px; }
+}
+/* Com o pop-up aberto, o botao do VLibras ([vw] e o do plugin; #vlibras-access-wrapper e o posicionado
+   pelo tema) some, porque ele e desenhado numa camada acima do modal. Volta quando o pop-up fecha. */
+body.epa-login-popup-aberto [vw],
+body.epa-login-popup-aberto #vlibras-access-wrapper { visibility: hidden !important; }

@@ -110,6 +110,7 @@ require_once EPA_DIR . '/inc/filhos.php';           // Perfis de filhos geridos 
 require_once EPA_DIR . '/inc/acesso.php';           // Papel assinante, esconder barra e bloquear wp-admin
 require_once EPA_DIR . '/inc/sync-tabelas.php';     // Sincroniza tabelas hde_videos/artigos/contas
 require_once EPA_DIR . '/inc/admin-usuarios.php';   // Painel de gestão de usuários e comentários (só admin)
+require_once EPA_DIR . '/inc/login-popup.php';      // Pop-up de convite ao login ao abrir vídeos e artigos
 
 /* -------------------------------------------------------------------------
  * 4. Ajustes gerais

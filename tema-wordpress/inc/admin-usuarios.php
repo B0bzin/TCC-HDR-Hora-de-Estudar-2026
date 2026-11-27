@@ -150,6 +150,16 @@ function hde_admin_salvar_comentario() {
     $texto = sanitize_textarea_field( $_POST['conteudo'] ?? '' ); // novo texto, ja limpo
     if ( $cid ) {
         wp_update_comment( array( 'comment_ID' => $cid, 'comment_content' => $texto ) ); // grava a alteracao
+        // Situacao escolhida no formulario: 'aprovado' publica, 'pendente' esconde do site.
+        // So mexe no status se ele for diferente do atual (evita gravacao a toa).
+        $situacao = sanitize_key( $_POST['situacao'] ?? '' );
+        $atual    = get_comment( $cid );
+        if ( $atual && in_array( $situacao, array( 'aprovado', 'pendente' ), true ) ) {
+            $quer = ( $situacao === 'aprovado' ) ? '1' : '0';
+            if ( (string) $atual->comment_approved !== $quer ) {
+                wp_set_comment_status( $cid, $quer === '1' ? 'approve' : 'hold' );
+            }
+        }
     }
     // Volta para a aba de comentarios; o #comentarios rola a pagina ate aquela secao.
     wp_safe_redirect( add_query_arg( array( 'aba' => 'comentarios', 'msg' => 'coment_salvo' ), hde_url_gestao() ) . '#comentarios' );
@@ -173,3 +183,30 @@ function hde_admin_excluir_comentario() {
     exit;
 }
 add_action( 'admin_post_hde_del_coment', 'hde_admin_excluir_comentario' );
+
+/**
+ * Aprova ou reprova um comentario direto da lista (moderacao). O link vem por GET com nonce:
+ *   admin-post.php?action=hde_mod_coment&cid=ID&op=aprovar   -> publica o comentario no site
+ *   admin-post.php?action=hde_mod_coment&cid=ID&op=reprovar  -> deixa pendente (some do site, mas nao e apagado)
+ * Reprovar e diferente de excluir: o texto continua no painel e pode ser aprovado depois.
+ */
+function hde_admin_moderar_comentario() {
+    // Protecao padrao: admin + nonce valido (o nonce impede que um link forjado aprove comentarios).
+    if ( ! hde_admin_pode() ||
+         ! isset( $_GET['cid'], $_GET['op'], $_GET['_wpnonce'] ) ||
+         ! wp_verify_nonce( $_GET['_wpnonce'], 'hde_mod_coment' ) ) {
+        wp_safe_redirect( hde_url_gestao() ); exit;
+    }
+    $cid = intval( $_GET['cid'] );
+    $op  = sanitize_key( $_GET['op'] );
+    $msg = 'erro';
+    if ( $cid && get_comment( $cid ) && in_array( $op, array( 'aprovar', 'reprovar' ), true ) ) {
+        // wp_set_comment_status e a funcao oficial do WordPress para mudar o status:
+        // 'approve' = aprovado (aparece no site); 'hold' = pendente (so o admin ve).
+        $ok  = wp_set_comment_status( $cid, $op === 'aprovar' ? 'approve' : 'hold' );
+        $msg = ( $ok === true ) ? ( $op === 'aprovar' ? 'coment_aprovado' : 'coment_reprovado' ) : 'erro';
+    }
+    wp_safe_redirect( add_query_arg( array( 'aba' => 'comentarios', 'msg' => $msg ), hde_url_gestao() ) . '#comentarios' );
+    exit;
+}
+add_action( 'admin_post_hde_mod_coment', 'hde_admin_moderar_comentario' );

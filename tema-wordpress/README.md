@@ -71,6 +71,7 @@ Dois recursos dependem de plugins gratuitos de terceiros, que devem ser instalad
 
 - Catálogo de **vídeos** e **artigos** por área de conhecimento e por matéria, com busca e filtros que funcionam sem recarregar a página.
 - **Cadastro e login** de responsáveis, com aceite da **Política de Privacidade** registrado no cadastro e personalização da tela de login.
+- **Convite ao login** ao abrir um vídeo ou um artigo sem estar conectado: um pop-up que aparece a cada conteúdo aberto e pode ser dispensado (há também um modo obrigatório, configurável em `inc/login-popup.php`).
 - **Perfis de filhos** geridos pelo responsável (as crianças usam o site sem login próprio).
 - **Histórico** do que cada criança assistiu.
 - **Calendário** de estudos com integração ao **Google Agenda** e lembretes.

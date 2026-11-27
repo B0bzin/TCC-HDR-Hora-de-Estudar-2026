@@ -15,7 +15,7 @@ $url = hde_url_gestao();
 
 <style>
 .hde-gestao .register-section { margin-bottom: 24px; max-width: none; width: 100%; }
-.hde-tab { display:inline-block; border-radius:20px; padding:3px 12px; font-size:.78rem; font-weight:700; }
+.hde-tab { display:inline-block; border-radius:20px; padding:3px 12px; font-size:.78rem; font-weight:700; white-space:nowrap; }
 .hde-tab-ok { background:#E8F5E9; color:#2E7D32; }
 .hde-tab-no { background:#FFF3CD; color:#8A6D1A; }
 .hde-tabela { width:100%; border-collapse:collapse; }
@@ -26,6 +26,8 @@ $url = hde_url_gestao();
 .hde-acoes a { display:inline-flex; align-items:center; gap:4px; font-size:.82rem; font-weight:700; text-decoration:none; padding:5px 10px; border-radius:8px; margin:2px 2px; }
 .hde-ver { color:#1A77D2; background:#E3F2FD; }
 .hde-edit { color:#8A6D1A; background:#FFF8E1; }
+.hde-ok { color:#2E7D32; background:#E8F5E9; }    /* Aprovar */
+.hde-hold { color:#BF5A00; background:#FFF1E6; }  /* Reprovar (deixar pendente) */
 .hde-del { color:#C62828; background:#FFEBEE; }
 .hde-acoes a:hover { filter:brightness(.95); }
 .hde-busca-wrap { position:relative; max-width:520px; }
@@ -83,6 +85,8 @@ $url = hde_url_gestao();
             'excluido'        => array( 'ok',  'Usuário excluído.' ),
             'coment_salvo'    => array( 'ok',  'Comentário atualizado.' ),
             'coment_excluido' => array( 'ok',  'Comentário excluído.' ),
+            'coment_aprovado'  => array( 'ok',  'Comentário aprovado: agora ele aparece no site.' ),
+            'coment_reprovado' => array( 'ok',  'Comentário reprovado: ele ficou pendente e não aparece no site.' ),
             'erro'            => array( 'err', 'Não foi possível concluir a ação (talvez não seja permitido para essa conta).' ),
         );
         // Se o codigo recebido existe na tabela, escolhe a cor/icone (verde=ok, vermelho=erro)
@@ -248,7 +252,7 @@ $url = hde_url_gestao();
             else : ?>
             <div class="register-section col-lg-9 mx-auto">
                 <h2 class="mb-1">Editar comentário #<?php echo (int) $cid; ?></h2>
-                <p style="color:#546E7A;">Por <strong><?php echo esc_html( $c->comment_author ); ?></strong> no vídeo
+                <p style="color:#546E7A;">Por <strong><?php echo esc_html( $c->comment_author ); ?></strong> em
                     <a href="<?php echo esc_url( get_permalink( $c->comment_post_ID ) ); ?>" target="_blank"><?php echo esc_html( get_the_title( $c->comment_post_ID ) ); ?></a>
                 </p>
                 <!-- Formulario POST para o admin-post.php, tratado pela acao hde_admin_coment -->
@@ -260,6 +264,13 @@ $url = hde_url_gestao();
                           wp_nonce_field( 'hde_admin_coment', 'hde_coment_nonce' ); ?>
                     <label class="epa-label-coment">Texto do comentário</label>
                     <textarea name="conteudo" class="form-control formDefault" rows="5"><?php echo esc_textarea( $c->comment_content ); ?></textarea>
+                    <?php // Situacao atual do comentario: '1' = aprovado (aparece no site), '0' = pendente (so o admin ve).
+                          $aprovado_c = ( (string) $c->comment_approved === '1' ); ?>
+                    <label class="epa-label-coment mt-3" for="hde_situacao">Situação</label>
+                    <select name="situacao" id="hde_situacao" class="form-select formDefault" style="max-width:320px;">
+                        <option value="aprovado" <?php selected( $aprovado_c ); ?>>Aprovado (aparece no site)</option>
+                        <option value="pendente" <?php selected( ! $aprovado_c ); ?>>Pendente (não aparece no site)</option>
+                    </select>
                     <div class="mt-3">
                         <button type="submit" class="btn btnDefault py-2 px-4"><i class="fa fa-save me-2"></i>Salvar</button>
                         <a class="btn py-2 px-4" style="background:#ECEFF1;color:#546E7A;" href="<?php echo esc_url( add_query_arg( 'aba', 'comentarios', $url ) ); ?>#comentarios">Cancelar</a>
@@ -384,6 +395,9 @@ $url = hde_url_gestao();
                         $del = wp_nonce_url( admin_url( 'admin-post.php?action=hde_del_coment&cid=' . $cid ), 'hde_del_coment' );
                         // No WordPress, comment_approved === '1' significa comentario aprovado.
                         $aprovado = ( (string) $c->comment_approved === '1' );
+                        // Links de aprovar / reprovar, tratados pela acao hde_mod_coment (tambem com nonce).
+                        $aprovar  = wp_nonce_url( admin_url( 'admin-post.php?action=hde_mod_coment&cid=' . $cid . '&op=aprovar' ),  'hde_mod_coment' );
+                        $reprovar = wp_nonce_url( admin_url( 'admin-post.php?action=hde_mod_coment&cid=' . $cid . '&op=reprovar' ), 'hde_mod_coment' );
                     ?>
                         <tr>
                             <td data-label="Autor"><strong><?php echo esc_html( $c->comment_author ?: 'Anônimo' ); ?></strong><br><small style="color:#8A939E;"><?php echo esc_html( date_i18n( 'd/m/Y H:i', strtotime( $c->comment_date ) ) ); ?></small></td>
@@ -391,6 +405,12 @@ $url = hde_url_gestao();
                             <td data-label="Comentário" style="max-width:360px;"><?php echo esc_html( wp_trim_words( $c->comment_content, 24 ) ); ?></td>
                             <td data-label="Status"><?php echo $aprovado ? '<span class="hde-tab hde-tab-ok">aprovado</span>' : '<span class="hde-tab hde-tab-no">pendente</span>'; ?></td>
                             <td class="hde-acoes" data-label="Ações" style="white-space:nowrap;">
+                                <?php // Mostra so o botao que faz sentido: Aprovar se esta pendente, Reprovar se ja esta aprovado.
+                                if ( $aprovado ) : ?>
+                                <a class="hde-hold" href="<?php echo esc_url( $reprovar ); ?>" title="Tira do site, mas mantém o texto aqui no painel"><i class="fa fa-eye-slash"></i>Reprovar</a>
+                                <?php else : ?>
+                                <a class="hde-ok" href="<?php echo esc_url( $aprovar ); ?>" title="Publica o comentário no site"><i class="fa fa-check"></i>Aprovar</a>
+                                <?php endif; ?>
                                 <a class="hde-edit" href="<?php echo esc_url( add_query_arg( 'editar_coment', $cid, $url ) ); ?>"><i class="fa fa-edit"></i>Editar</a>
                                 <a class="hde-del" href="<?php echo esc_url( $del ); ?>" onclick="return confirm('Excluir este comentário definitivamente?');"><i class="fa fa-trash"></i>Excluir</a>
                             </td>
